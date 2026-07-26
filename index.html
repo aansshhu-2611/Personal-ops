@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B2430">
+<title>Personal Ops</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Personal Ops">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Karla:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --paper:#EEF0E9;
+    --surface:#FFFFFF;
+    --line:#D7D9CC;
+    --marigold:#E2962B;
+    --teal:#1F6F6B;
+    --indigo:#3B4C99;
+    --chili:#C1442D;
+    --muted:#8A8D7C;
+    --font-display:'Big Shoulders Display', sans-serif;
+    --font-body:'Karla', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;}
+  html,body{margin:0;padding:0;overscroll-behavior-y:none;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:0 0 calc(84px + env(safe-area-inset-bottom));
+    min-height:100dvh;
+    touch-action:manipulation;
+    overflow-x:hidden;
+  }
+  button,.day-tab,.nav-btn,.toggle-btn,.btn-primary,.btn-secondary,.row-delete{touch-action:manipulation;}
+  .sheet{
+    max-width:760px;
+    margin:0 auto;
+    background:var(--surface);
+    min-height:100dvh;
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+  .chrome{padding:calc(24px + env(safe-area-inset-top)) 24px 16px;}
+  .chrome-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .overline{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;}
+  .status-pill{font-family:var(--font-mono);font-size:10.5px;text-align:right;padding:5px 9px;border-radius:20px;border:1px solid var(--line);white-space:nowrap;}
+  .status-pill.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .status-pill.off{color:var(--chili);border-color:var(--chili);}
+  .title{font-family:var(--font-display);font-weight:800;font-size:clamp(34px,8vw,52px);line-height:.92;letter-spacing:.01em;margin:8px 0 4px;text-transform:uppercase;}
+  .subtitle{margin:0;font-size:13px;color:var(--muted);}
+  .tear-line{position:relative;height:1px;background-image:repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 16px);margin:16px 0 0;}
+  .tear-line::before,.tear-line::after{content:"";position:absolute;top:-6px;width:12px;height:12px;background:var(--paper);border-radius:50%;border:1px solid var(--line);}
+  .tear-line::before{left:-6px;}
+  .tear-line::after{right:-6px;}
+
+  /* now banner */
+  .now-banner{
+    margin:16px 24px 0;
+    padding:12px 14px;
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:3px;
+    font-family:var(--font-mono);
+    font-size:12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .now-banner .pulse{width:8px;height:8px;border-radius:50%;background:var(--marigold);flex:0 0 auto;animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+
+  /* setup card */
+  .setup-card{
+    margin:16px 24px 0;
+    padding:16px;
+    border:1px dashed var(--chili);
+    border-radius:3px;
+    background:#FCEEEA;
+  }
+  .setup-card h3{margin:0 0 6px;font-family:var(--font-display);font-size:18px;text-transform:uppercase;letter-spacing:.02em;}
+  .setup-card p{margin:0 0 10px;font-size:12.5px;color:var(--ink);}
+  .setup-card button{
+    font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.03em;
+    background:var(--ink);color:var(--paper);border:none;border-radius:3px;padding:10px 14px;cursor:pointer;
+  }
+  .setup-card button:active{opacity:.85;}
+  .setup-card.ok{border-color:var(--teal);background:#EAF3F2;}
+
+  /* tabs (bottom nav) */
+  .bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;
+    max-width:760px;margin:0 auto;
+    background:var(--ink);
+    display:flex;
+    z-index:20;
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .nav-btn{
+    flex:1;background:none;border:none;color:#9BA1AE;font-family:var(--font-mono);
+    font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;padding:12px 4px 10px;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+    min-height:52px;justify-content:center;
+  }
+  .nav-btn .ic{font-size:17px;}
+  .nav-btn.active{color:var(--marigold);}
+
+  .view{display:none;padding-bottom:12px;}
+  .view.active{display:block;}
+
+  /* day tabs (shared) */
+  .day-tabs{display:flex;gap:6px;padding:18px 24px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .day-tabs::-webkit-scrollbar{display:none;}
+  .day-tab{
+    font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.03em;
+    background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:3px;
+    padding:9px 12px;cursor:pointer;flex:0 0 auto;transition:background .15s,color .15s;
+    min-height:40px;
+  }
+  .day-tab:hover{background:#E4E7DC;}
+  .day-tab.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  .focus-banner{
+    margin:16px 24px 0;padding:14px 16px;border-radius:3px;border:1px solid var(--line);
+    border-left:5px solid var(--cat, var(--muted));display:flex;justify-content:space-between;
+    align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .focus-banner h2{margin:0;font-family:var(--font-display);font-weight:800;font-size:20px;letter-spacing:.01em;text-transform:uppercase;}
+  .focus-banner .warmup{font-size:12px;color:var(--muted);max-width:320px;}
+
+  table.plan{width:calc(100% - 48px);margin:14px 24px 8px;border-collapse:collapse;font-size:13px;}
+  table.plan th{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);}
+  table.plan td{padding:9px 6px;border-bottom:1px solid var(--line);}
+  table.plan tr:last-child td{border-bottom:none;}
+  table.plan td.ex{font-weight:700;}
+  table.plan td.num{font-family:var(--font-mono);color:var(--ink);white-space:nowrap;}
+
+  .rest-card{margin:14px 24px 8px;padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:3px;color:var(--muted);}
+  .rest-card b{display:block;color:var(--ink);font-family:var(--font-display);font-size:22px;text-transform:uppercase;margin-bottom:4px;}
+
+  .stat-bar{display:flex;margin:16px 24px 0;border:1px solid var(--line);border-radius:3px;overflow:hidden;}
+  .stat{flex:1;padding:11px 8px;text-align:center;border-right:1px solid var(--line);}
+  .stat:last-child{border-right:none;}
+  .stat .num{font-family:var(--font-mono);font-weight:700;font-size:17px;display:block;}
+  .stat .lbl{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .stat.kcal .num{color:var(--indigo);}
+  .stat.protein .num{color:var(--teal);}
+  .stat.cost .num{color:var(--marigold);}
+
+  .meals{padding:16px 24px 4px;display:grid;gap:12px;}
+  .meal-card{border:1px solid var(--line);border-left:4px solid var(--marigold);border-radius:3px;padding:12px 14px;}
+  .meal-card.lunch{border-left-color:var(--indigo);}
+  .meal-card.dinner{border-left-color:var(--teal);}
+  .meal-card.chicken-day{border-left-color:var(--chili);}
+  .meal-label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:block;margin-bottom:3px;}
+  .meal-card p{margin:0;font-size:14px;}
+  .meal-card .flag{display:inline-block;margin-top:6px;font-family:var(--font-mono);font-size:9.5px;background:var(--chili);color:#fff;padding:2px 7px;border-radius:8px;}
+
+  .everyday-strip{margin:14px 24px 0;padding:9px 13px;background:var(--paper);border:1px dashed var(--line);border-radius:3px;font-size:11.5px;color:var(--muted);}
+  .everyday-strip b{color:var(--ink);}
+
+  /* timeline (Today view) */
+  .legend{display:flex;flex-wrap:wrap;gap:12px 16px;padding:16px 24px 2px;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-family:var(--font-mono);}
+  .dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .dot.gym{background:var(--teal);}
+  .dot.meal{background:var(--marigold);}
+  .dot.study{background:var(--indigo);}
+  .dot.college{background:var(--chili);}
+  .dot.personal{background:var(--muted);}
+
+  .timeline{padding:14px 24px 8px;}
+  .t-item{display:grid;grid-template-columns:56px 20px 1fr;column-gap:10px;position:relative;}
+  .t-time{font-family:var(--font-mono);font-size:11.5px;font-weight:700;padding-top:13px;color:var(--ink);}
+  .t-line{display:flex;justify-content:center;}
+  .t-line::before{content:"";width:2px;background:var(--line);margin-top:6px;}
+  .t-item:last-child .t-line::before{display:none;}
+  .t-node{width:11px;height:11px;border-radius:50%;background:var(--surface);border:2px solid var(--cat, var(--muted));margin-top:13px;flex:0 0 auto;z-index:1;}
+  .t-item[data-cat="gym"] .t-node{--cat:var(--teal);}
+  .t-item[data-cat="meal"] .t-node{--cat:var(--marigold);}
+  .t-item[data-cat="study"] .t-node{--cat:var(--indigo);}
+  .t-item[data-cat="college"] .t-node{--cat:var(--chili);}
+  .t-item[data-cat="personal"] .t-node{--cat:var(--muted);}
+  .t-content{padding:9px 0 20px;border-left:3px solid transparent;padding-left:12px;margin-left:-12px;}
+  .t-item[data-cat="gym"] .t-content{border-color:var(--teal);}
+  .t-item[data-cat="meal"] .t-content{border-color:var(--marigold);}
+  .t-item[data-cat="study"] .t-content{border-color:var(--indigo);}
+  .t-item[data-cat="college"] .t-content{border-color:var(--chili);}
+  .t-item[data-cat="personal"] .t-content{border-color:var(--muted);}
+  .t-content h3{margin:0 0 3px;font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .t-content p{margin:0;font-size:12px;color:var(--muted);}
+  .t-badge{font-family:var(--font-mono);font-size:8.5px;padding:2px 6px;border-radius:8px;letter-spacing:.05em;}
+  .t-badge.now{background:var(--ink);color:var(--paper);}
+  .t-badge.done{background:var(--line);color:var(--muted);}
+  .t-badge.notif{background:var(--marigold);color:#fff;}
+  .t-item.done{opacity:.55;}
+
+  .foot-note{padding:16px 24px 8px;border-top:1px dashed var(--line);margin-top:8px;}
+  .foot-note p{font-size:12px;color:var(--muted);margin:0 0 6px;}
+  .foot-note p:last-child{margin-bottom:0;}
+
+  /* settings view */
+  .settings-block{margin:16px 24px 0;padding:16px;border:1px solid var(--line);border-radius:3px;}
+  .settings-block h3{margin:0 0 8px;font-family:var(--font-display);font-size:18px;text-transform:uppercase;}
+  .settings-block p{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
+  .settings-block label{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:9px 0;border-top:1px solid var(--line);}
+  .settings-block label:first-of-type{border-top:none;}
+  .toggle-btn{font-family:var(--font-mono);font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:20px;padding:7px 14px;background:var(--paper);cursor:pointer;min-height:36px;}
+  .toggle-btn.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+  .btn-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;}
+  .btn-secondary{font-family:var(--font-mono);font-size:11.5px;font-weight:700;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:11px 14px;cursor:pointer;min-height:40px;}
+  .btn-primary{font-family:var(--font-mono);font-size:11.5px;font-weight:700;background:var(--ink);color:var(--paper);border:none;border-radius:3px;padding:11px 14px;cursor:pointer;min-height:40px;}
+
+  /* edit view */
+  .edit-row{border:1px solid var(--line);border-radius:3px;padding:10px 12px;margin-bottom:10px;}
+  .edit-row .row-top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .edit-row .row-top input[type="time"]{width:92px;}
+  .edit-row select, .edit-row input[type="text"], .edit-row input[type="time"], .edit-row input[type="number"], .edit-row textarea{
+    font-family:var(--font-body);font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);
+    min-height:40px;
+  }
+  .edit-row textarea{min-height:44px;}
+  .edit-row input[type="text"]{flex:1;min-width:120px;}
+  .edit-row textarea{width:100%;resize:vertical;min-height:44px;margin-top:6px;}
+  .edit-row .row-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .edit-row .auto-tag{font-family:var(--font-mono);font-size:9.5px;color:var(--marigold);background:#FCEEEA;padding:2px 7px;border-radius:8px;}
+  .row-delete{font-family:var(--font-mono);font-size:11px;color:var(--chili);background:none;border:1px solid var(--chili);border-radius:3px;padding:8px 12px;cursor:pointer;min-height:34px;}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  .field-grid label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px;}
+  .field-grid input{width:100%;}
+  .meal-field label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 4px;}
+  .meal-field textarea{width:100%;}
+  .checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;}
+  .toast{
+    position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);font-family:var(--font-mono);font-size:12px;
+    padding:9px 16px;border-radius:20px;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s;
+    max-width:calc(100vw - 48px);text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  @media (max-width:520px){
+    .field-grid{grid-template-columns:1fr;}
+    .chrome{padding:20px 16px 14px;}
+    .now-banner,.setup-card{margin-left:16px;margin-right:16px;}
+    .day-tabs,.legend,.timeline,.settings-block{padding-left:16px;padding-right:16px;}
+    .focus-banner,.everyday-strip,.stat-bar{margin-left:16px;margin-right:16px;}
+    table.plan{width:calc(100% - 32px);margin-left:16px;margin-right:16px;}
+    .rest-card{margin-left:16px;margin-right:16px;}
+    .meals{padding-left:16px;padding-right:16px;}
+    .foot-note{padding-left:16px;padding-right:16px;}
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+
+    <!-- ============ TODAY VIEW ============ -->
+    <div class="view active" id="view-today">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+          <span class="status-pill off" id="notifStatusPill">Notifications off</span>
+        </div>
+        <h1 class="title">Today</h1>
+        <p class="subtitle" id="todayDateLine">—</p>
+      </div>
+      <div class="tear-line"></div>
+
+      <div class="now-banner" id="nowBanner"><span class="pulse"></span><span id="nowText">Loading current status…</span></div>
+
+      <div class="setup-card" id="setupCard">
+        <h3>Turn on notifications</h3>
+        <p>Tap once to let this app notify you for every task below — tea/coffee, gym, meals, cook-dinner reminders — while it's open or running in the background on this device.</p>
+        <button id="enableNotifBtn">Enable notifications</button>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><i class="dot gym"></i>Gym</span>
+        <span class="legend-item"><i class="dot meal"></i>Meals</span>
+        <span class="legend-item"><i class="dot study"></i>Study</span>
+        <span class="legend-item"><i class="dot college"></i>College</span>
+        <span class="legend-item"><i class="dot personal"></i>Personal</span>
+      </div>
+
+      <div class="timeline" id="timeline"></div>
+
+      <div class="foot-note">
+        <p>Notifications fire automatically at each task's start time based on your device clock — no need to tap anything once enabled.</p>
+        <p>Missed a task's window? Open the app and it'll catch you up in the Today feed above.</p>
+      </div>
+    </div>
+
+    <!-- ============ ROUTINE VIEW ============ -->
+    <div class="view" id="view-routine">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+          <span class="status-pill off" style="visibility:hidden">x</span>
+        </div>
+        <h1 class="title">Daily<br>Routine</h1>
+        <p class="subtitle">6:00 am – 11:00 pm · baseline weekday structure</p>
+      </div>
+      <div class="tear-line"></div>
+      <div class="legend">
+        <span class="legend-item"><i class="dot gym"></i>Gym</span>
+        <span class="legend-item"><i class="dot meal"></i>Meals</span>
+        <span class="legend-item"><i class="dot study"></i>Study</span>
+        <span class="legend-item"><i class="dot college"></i>College</span>
+        <span class="legend-item"><i class="dot personal"></i>Personal</span>
+      </div>
+      <div class="timeline" id="routineTimeline"></div>
+      <div class="foot-note">
+        <p>Keep Sunday's wake time consistent even if the rest of the schedule is lighter — a stable body clock makes every other habit easier to hold.</p>
+      </div>
+    </div>
+
+    <!-- ============ GYM VIEW ============ -->
+    <div class="view" id="view-gym">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+          <span class="status-pill off" style="visibility:hidden">x</span>
+        </div>
+        <h1 class="title">Training<br>Split</h1>
+        <p class="subtitle">Push / Pull / Legs · 3–6 months experience · full gym</p>
+      </div>
+      <div class="tear-line"></div>
+      <div class="day-tabs" id="gymDayTabs">
+        <button class="day-tab" data-day="mon">MON</button>
+        <button class="day-tab" data-day="tue">TUE</button>
+        <button class="day-tab" data-day="wed">WED</button>
+        <button class="day-tab" data-day="thu">THU</button>
+        <button class="day-tab" data-day="fri">FRI</button>
+        <button class="day-tab" data-day="sat">SAT</button>
+        <button class="day-tab" data-day="sun">SUN</button>
+      </div>
+      <div class="focus-banner" id="gymFocusBanner" style="--cat:#8A8D7C;">
+        <h2 id="gymFocusTitle">Push A</h2>
+        <span class="warmup" id="gymFocusWarmup">5 min light cardio + dynamic stretches, then 1–2 warm-up sets before your first heavy lift.</span>
+      </div>
+      <div id="gymPlanArea"></div>
+      <div class="foot-note">
+        <p>Progressive overload is non-negotiable — add a little weight or an extra rep each week on your main lifts. Log it so you know what to beat next time.</p>
+        <p>Sunday's rest is real rest — muscle grows back bigger while you recover, not while you lift.</p>
+      </div>
+    </div>
+
+    <!-- ============ MEALS VIEW ============ -->
+    <div class="view" id="view-meals">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+          <span class="status-pill off" style="visibility:hidden">x</span>
+        </div>
+        <h1 class="title">Weekly<br>Meals</h1>
+        <p class="subtitle">Non-veg · ~₹90–100/day · fat loss + muscle build</p>
+      </div>
+      <div class="tear-line"></div>
+      <div class="day-tabs" id="mealDayTabs">
+        <button class="day-tab" data-day="mon">MON</button>
+        <button class="day-tab" data-day="tue">TUE</button>
+        <button class="day-tab" data-day="wed">WED<span style="color:var(--chili);font-size:9px;margin-left:5px;">●CHK</span></button>
+        <button class="day-tab" data-day="thu">THU</button>
+        <button class="day-tab" data-day="fri">FRI</button>
+        <button class="day-tab" data-day="sat">SAT</button>
+        <button class="day-tab" data-day="sun">SUN<span style="color:var(--chili);font-size:9px;margin-left:5px;">●CHK</span></button>
+      </div>
+      <div class="everyday-strip"><b>Every day, on top of meals below:</b> 1 banana · 20–25g peanuts or roasted chana · 200ml milk at night · seasonal vegetables where possible.</div>
+      <div class="stat-bar">
+        <div class="stat kcal"><span class="num" id="mealStatKcal">2050</span><span class="lbl">kcal</span></div>
+        <div class="stat protein"><span class="num" id="mealStatProtein">90g</span><span class="lbl">Protein</span></div>
+        <div class="stat cost"><span class="num" id="mealStatCost">₹92</span><span class="lbl">Cost</span></div>
+      </div>
+      <div class="meals" id="mealsArea"></div>
+      <div class="foot-note">
+        <p>Wed & Sun swap eggs for chicken at dinner (150g, bone-in curry cut) — keeps protein high without breaking budget.</p>
+        <p>Stock sattu, soya chunks, roasted chana and dal in bulk from a kirana store — per-kg cost drops noticeably vs small packets.</p>
+      </div>
+    </div>
+
+    <!-- ============ SETTINGS VIEW ============ -->
+    <div class="view" id="view-settings">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+        </div>
+        <h1 class="title">Settings</h1>
+        <p class="subtitle">Notifications & install</p>
+      </div>
+      <div class="tear-line"></div>
+
+      <div class="settings-block">
+        <h3>Notifications</h3>
+        <p id="settingsPermText">Checking permission…</p>
+        <div class="btn-row">
+          <button class="btn-primary" id="settingsEnableBtn">Enable notifications</button>
+          <button class="btn-secondary" id="testNotifBtn">Send test notification</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Task categories</h3>
+        <label><span><i class="dot gym" style="margin-right:8px;"></i>Gym</span><button class="toggle-btn on" data-cat="gym">On</button></label>
+        <label><span><i class="dot meal" style="margin-right:8px;"></i>Meals & cooking</span><button class="toggle-btn on" data-cat="meal">On</button></label>
+        <label><span><i class="dot study" style="margin-right:8px;"></i>Study blocks</span><button class="toggle-btn on" data-cat="study">On</button></label>
+        <label><span><i class="dot college" style="margin-right:8px;"></i>College</span><button class="toggle-btn on" data-cat="college">On</button></label>
+        <label><span><i class="dot personal" style="margin-right:8px;"></i>Personal / wind-down</span><button class="toggle-btn on" data-cat="personal">On</button></label>
+      </div>
+
+      <div class="settings-block">
+        <h3>Important limitation — please read</h3>
+        <p style="color:var(--ink)">This app is a home-screen web app (PWA). It fires notifications reliably while it is <b>open, or running in the background on this device with the browser alive</b>. Phones can freeze or kill background browser tabs to save battery, so it <b>cannot 100% guarantee</b> waking you at 6:00 am the way a phone's native Clock/Alarm app can.</p>
+        <p style="color:var(--ink)">Recommended setup: keep <b>one native phone alarm at 6:00 am</b> for wake-up (unskippable, works even if this app is closed), and open Personal Ops right after — it'll take over from there with the 6:15 tea/coffee reminder onward, and catch you up on anything you missed.</p>
+      </div>
+
+      <div class="settings-block">
+        <h3>Install to home screen</h3>
+        <p><b>Android/Chrome:</b> menu (⋮) → "Add to Home screen" / "Install app".<br><b>iPhone/Safari:</b> Share icon → "Add to Home Screen".<br>Once installed, open it like any app icon each morning.</p>
+      </div>
+
+      <div class="settings-block">
+        <h3>Data</h3>
+        <p>Everything runs locally on your device. Nothing is uploaded anywhere.</p>
+        <div class="btn-row">
+          <button class="btn-secondary" id="resetTodayBtn">Reset today's progress</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ EDIT VIEW ============ -->
+    <div class="view" id="view-edit">
+      <div class="chrome">
+        <div class="chrome-top">
+          <span class="overline">Chhindwara · Personal Ops</span>
+        </div>
+        <h1 class="title">Edit</h1>
+        <p class="subtitle">Change your routine, gym split & meals — saved on this device</p>
+      </div>
+      <div class="tear-line"></div>
+
+      <div class="settings-block">
+        <h3>Daily routine tasks</h3>
+        <p>These times apply every day. Gym / Breakfast / Cook dinner / Dinner auto-pull their details from the Gym and Meals tabs below — edit those separately.</p>
+        <div id="editRoutineList"></div>
+        <div class="btn-row">
+          <button class="btn-secondary" id="addRoutineTaskBtn">+ Add task</button>
+          <button class="btn-primary" id="saveRoutineBtn">Save routine</button>
+          <button class="btn-secondary" id="resetRoutineBtn">Reset to defaults</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Gym split</h3>
+        <div class="day-tabs" id="editGymDayTabs" style="padding:0 0 12px;margin:0;">
+          <button class="day-tab" data-day="mon">MON</button>
+          <button class="day-tab" data-day="tue">TUE</button>
+          <button class="day-tab" data-day="wed">WED</button>
+          <button class="day-tab" data-day="thu">THU</button>
+          <button class="day-tab" data-day="fri">FRI</button>
+          <button class="day-tab" data-day="sat">SAT</button>
+          <button class="day-tab" data-day="sun">SUN</button>
+        </div>
+        <div id="editGymForm"></div>
+        <div class="btn-row">
+          <button class="btn-secondary" id="addExerciseBtn">+ Add exercise</button>
+          <button class="btn-primary" id="saveGymBtn">Save gym day</button>
+          <button class="btn-secondary" id="resetGymBtn">Reset all gym days</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Meal plan</h3>
+        <div class="day-tabs" id="editMealDayTabs" style="padding:0 0 12px;margin:0;">
+          <button class="day-tab" data-day="mon">MON</button>
+          <button class="day-tab" data-day="tue">TUE</button>
+          <button class="day-tab" data-day="wed">WED</button>
+          <button class="day-tab" data-day="thu">THU</button>
+          <button class="day-tab" data-day="fri">FRI</button>
+          <button class="day-tab" data-day="sat">SAT</button>
+          <button class="day-tab" data-day="sun">SUN</button>
+        </div>
+        <div id="editMealForm"></div>
+        <div class="btn-row">
+          <button class="btn-primary" id="saveMealBtn">Save meal day</button>
+          <button class="btn-secondary" id="resetMealBtn">Reset all meal days</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="today"><span class="ic">◐</span>Today</button>
+    <button class="nav-btn" data-view="routine"><span class="ic">≡</span>Routine</button>
+    <button class="nav-btn" data-view="gym"><span class="ic">▲</span>Gym</button>
+    <button class="nav-btn" data-view="meals"><span class="ic">◇</span>Meals</button>
+    <button class="nav-btn" data-view="edit"><span class="ic">✎</span>Edit</button>
+    <button class="nav-btn" data-view="settings"><span class="ic">⚙</span>More</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   DATA — merged from the three source sheets.
+   Everything below is a DEFAULT; the app reads/writes the live
+   copies (gymData, mealData, routineTasks) from localStorage so
+   edits made in the Edit tab persist across sessions.
+   ============================================================ */
+var order = ['mon','tue','wed','thu','fri','sat','sun'];
+var CAT_OPTIONS = ['personal','meal','gym','study','college'];
+
+var DEFAULT_GYM_DATA = {
+  mon:{focus:'Push A', cat:'#E2962B', rest:false, exercises:[
+    ['Barbell Bench Press','4 x 6–8','90–120s'],
+    ['Incline Dumbbell Press','3 x 8–10','90s'],
+    ['Seated Dumbbell Shoulder Press','3 x 8–10','90s'],
+    ['Cable Fly','3 x 12–15','60s'],
+    ['Lateral Raises','3 x 12–15','45s'],
+    ['Triceps Pushdown','3 x 12–15','45s']
+  ]},
+  tue:{focus:'Pull A', cat:'#1F6F6B', rest:false, exercises:[
+    ['Deadlift (conventional)','4 x 5–6','2 min'],
+    ['Lat Pulldown / Pull-ups','3 x 8–10','90s'],
+    ['Seated Cable Row','3 x 8–10','90s'],
+    ['Face Pulls','3 x 12–15','60s'],
+    ['Barbell Curl','3 x 10–12','60s'],
+    ['Hammer Curl','3 x 12','45s']
+  ]},
+  wed:{focus:'Legs A', cat:'#3B4C99', rest:false, exercises:[
+    ['Barbell Back Squat','4 x 6–8','2 min'],
+    ['Romanian Deadlift','3 x 8–10','90s'],
+    ['Leg Press','3 x 10–12','90s'],
+    ['Leg Curl','3 x 12–15','60s'],
+    ['Leg Extension','3 x 12–15','60s'],
+    ['Standing Calf Raise','4 x 15–20','45s']
+  ]},
+  thu:{focus:'Push B', cat:'#E2962B', rest:false, exercises:[
+    ['Overhead Barbell Press','4 x 6–8','90–120s'],
+    ['Incline Barbell Press','3 x 8–10','90s'],
+    ['Dips (or Machine Chest Press)','3 x 10–12','90s'],
+    ['Cable Lateral Raise','3 x 12–15','60s'],
+    ['Rear Delt Fly','3 x 12–15','45s'],
+    ['Overhead Triceps Extension','3 x 12–15','45s']
+  ]},
+  fri:{focus:'Pull B', cat:'#1F6F6B', rest:false, exercises:[
+    ['Barbell Row','4 x 6–8','90–120s'],
+    ['Wide-grip Lat Pulldown','3 x 10–12','90s'],
+    ['Single-arm Dumbbell Row','3 x 10–12/side','60s'],
+    ['Straight-arm Pulldown','3 x 12–15','60s'],
+    ['Preacher Curl','3 x 10–12','45s'],
+    ['Cable Curl','3 x 12–15','45s']
+  ]},
+  sat:{focus:'Legs B + Core', cat:'#3B4C99', rest:false, exercises:[
+    ['Front Squat (or heavy Leg Press)','4 x 8–10','90–120s'],
+    ['Walking Lunges','3 x 10–12/leg','90s'],
+    ['Hip Thrust','3 x 10–12','90s'],
+    ['Leg Curl','3 x 12–15','60s'],
+    ['Seated Calf Raise','4 x 15–20','45s'],
+    ['Plank','3 x 45–60 sec','45s']
+  ]},
+  sun:{focus:'Rest', cat:'#8A8D7C', rest:true, exercises:[]}
+};
+
+var DEFAULT_MEAL_DATA = {
+  mon:{kcal:2050,protein:'90g',cost:'₹92',chicken:false,b:'3 boiled eggs + poha (40g)',l:'Dal (50g) + rice/roti + seasonal sabzi + curd',d:'Soya chunk curry (25g dry) + 2 roti + salad'},
+  tue:{kcal:2050,protein:'91g',cost:'₹93',chicken:false,b:'3 eggs bhurji + 2 roti',l:'Dal + rice + sabzi + curd',d:'Boiled eggs (2) + soya chunk sabzi + roti'},
+  wed:{kcal:2100,protein:'102g',cost:'₹98',chicken:true,b:'3 eggs + poha',l:'Dal + roti + sabzi',d:'Chicken curry (150g, bone-in) + 2 roti — skip eggs today'},
+  thu:{kcal:2050,protein:'90g',cost:'₹92',chicken:false,b:'3 eggs + oats/poha',l:'Dal + rice + sabzi + curd',d:'Soya chunk curry + roti'},
+  fri:{kcal:2050,protein:'91g',cost:'₹93',chicken:false,b:'3 eggs + 2 roti',l:'Dal + rice + sabzi',d:'Boiled eggs (2) + soya sabzi + roti'},
+  sat:{kcal:2060,protein:'92g',cost:'₹95',chicken:false,b:'3 eggs + poha',l:'Dal + roti + sabzi + curd',d:'Soya chunk curry + roti + salad'},
+  sun:{kcal:2100,protein:'103g',cost:'₹98',chicken:true,b:'3 eggs + poha',l:'Dal + rice + sabzi',d:'Chicken curry (150g) + 2 roti — skip eggs today'}
+};
+
+/* dynamic: null | 'gym' | 'meal:b' | 'meal:l' | 'meal:d' | 'meal:d:cook'
+   For dynamic tasks, body is auto-appended/filled from Gym/Meal data at render time. */
+var DEFAULT_ROUTINE_TASKS = [
+  {id:'wake', time:'06:00', end:'06:15', cat:'personal', title:'Wake up', body:'Freshen up. Glass of warm water + lemon.', dynamic:null},
+  {id:'tea', time:'06:15', end:'06:15', cat:'meal', title:'Black tea / coffee', body:'No sugar — pre-workout.', dynamic:null},
+  {id:'gym', time:'06:15', end:'07:15', cat:'gym', title:'Gym', body:'', dynamic:'gym'},
+  {id:'postworkout', time:'07:15', end:'07:30', cat:'meal', title:'Post-workout snack', body:'1 boiled egg + soaked peanuts/chana.', dynamic:null},
+  {id:'shower', time:'07:30', end:'08:00', cat:'personal', title:'Shower & freshen up', body:'', dynamic:null},
+  {id:'breakfast', time:'08:00', end:'08:30', cat:'meal', title:'Breakfast', body:'', dynamic:'meal:b'},
+  {id:'study1', time:'08:30', end:'11:00', cat:'study', title:'Study session 1', body:'Deep focus block.', dynamic:null},
+  {id:'snack1', time:'11:00', end:'11:30', cat:'meal', title:'Snack', body:'Roasted chana or buttermilk.', dynamic:null},
+  {id:'ready', time:'11:30', end:'12:00', cat:'personal', title:'Get ready for college', body:'', dynamic:null},
+  {id:'college', time:'12:00', end:'16:00', cat:'college', title:'College', body:'Carry a boiled egg / roasted chana to snack on.', dynamic:null},
+  {id:'travel', time:'16:00', end:'16:30', cat:'personal', title:'Travel back, rest', body:'', dynamic:null},
+  {id:'snack2', time:'16:30', end:'17:00', cat:'meal', title:'Evening snack', body:'Sattu drink or sprouts chaat.', dynamic:null},
+  {id:'study2', time:'17:00', end:'19:00', cat:'study', title:'Study session 2', body:'Assignments / homework.', dynamic:null},
+  {id:'cookdinner', time:'19:00', end:'19:45', cat:'meal', title:'Cook dinner', body:'', dynamic:'meal:d:cook'},
+  {id:'dinner', time:'19:45', end:'20:15', cat:'meal', title:'Dinner', body:'', dynamic:'meal:d'},
+  {id:'study3', time:'20:15', end:'21:15', cat:'study', title:'Study session 3', body:'Light revision.', dynamic:null},
+  {id:'free', time:'21:15', end:'22:00', cat:'personal', title:'Free time', body:'Call family, relax.', dynamic:null},
+  {id:'lastdrink', time:'22:00', end:'22:05', cat:'meal', title:'Last drink of the day', body:'Warm milk (or water).', dynamic:null},
+  {id:'winddown', time:'22:05', end:'23:00', cat:'personal', title:'Wind down, sleep prep', body:'Pack bag for tomorrow.', dynamic:null}
+];
+
+function deepClone(obj){ return JSON.parse(JSON.stringify(obj)); }
+function loadJSON(key, fallback){
+  try {
+    var raw = localStorage.getItem(key);
+    if (!raw) return deepClone(fallback);
+    var parsed = JSON.parse(raw);
+    return parsed || deepClone(fallback);
+  } catch(e){ return deepClone(fallback); }
+}
+function saveJSON(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch(e){ return false; }
+}
+
+var gymData = loadJSON('po_gymData', DEFAULT_GYM_DATA);
+var mealData = loadJSON('po_mealData', DEFAULT_MEAL_DATA);
+var routineTasks = loadJSON('po_routineTasks', DEFAULT_ROUTINE_TASKS);
+
+function showToast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+}
+
+/* Merge the generic routine template with today's gym/meal specifics. */
+function buildTodayTasks(dayKey){
+  var g = gymData[dayKey], m = mealData[dayKey];
+  var gymSummary = g.rest
+    ? 'Rest day — light stretching or a walk if you feel like moving. No lifting today.'
+    : g.focus + ': ' + g.exercises.slice(0,3).map(function(e){return e[0];}).join(', ') + '…';
+
+  return routineTasks.map(function(t){
+    var title = t.title, body = t.body || '';
+    if (t.dynamic === 'gym'){
+      title = g.rest ? (t.title || 'Rest day') : t.title + ' — ' + g.focus;
+      body = body ? body + ' ' + gymSummary : gymSummary;
+    } else if (t.dynamic === 'meal:b'){
+      body = body ? body + ' ' + m.b : m.b;
+    } else if (t.dynamic === 'meal:l'){
+      body = body ? body + ' ' + m.l : m.l;
+    } else if (t.dynamic === 'meal:d'){
+      body = body ? body + ' ' + m.d : m.d;
+    } else if (t.dynamic === 'meal:d:cook'){
+      var cook = 'Tonight: ' + m.d;
+      body = body ? body + ' ' + cook : cook;
+    }
+    return {time:t.time, end:t.end, cat:t.cat, title:title, body:body};
+  });
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function toMinutes(str){ var p=str.split(':').map(Number); return p[0]*60+p[1]; }
+function pad(n){ return n.toString().padStart(2,'0'); }
+function to12(hh,mm){ var per=hh>=12?'pm':'am'; var h=hh%12; if(h===0)h=12; return h+':'+pad(mm)+' '+per; }
+function to12FromStr(str){ var p=str.split(':').map(Number); return to12(p[0],p[1]); }
+function todayKey(){ var d=new Date().getDay(); return order[(d+6)%7]; }
+
+var CAT_LABEL = {gym:'Gym',meal:'Meal',study:'Study',college:'College',personal:'Personal'};
+var catEnabled = JSON.parse(localStorage.getItem('po_catEnabled') || '{"gym":true,"meal":true,"study":true,"college":true,"personal":true}');
+
+/* ============================================================
+   NOTIFICATION SCHEDULING
+   ============================================================ */
+var scheduledTimers = [];
+var notifiedTodayKey = 'po_notified_' + new Date().toISOString().slice(0,10);
+
+function getNotifiedSet(){
+  try { return JSON.parse(localStorage.getItem(notifiedTodayKey) || '[]'); } catch(e){ return []; }
+}
+function markNotified(id){
+  var set = getNotifiedSet();
+  if (set.indexOf(id) === -1){ set.push(id); localStorage.setItem(notifiedTodayKey, JSON.stringify(set)); }
+}
+
+function fireNotification(task, taskId){
+  if (!catEnabled[task.cat]) return;
+  markNotified(taskId);
+  var title = '⏰ ' + task.title;
+  var body = task.body || 'It\'s time.';
+  if (Notification.permission === 'granted'){
+    if (navigator.serviceWorker && navigator.serviceWorker.controller){
+      navigator.serviceWorker.ready.then(function(reg){
+        reg.showNotification(title, {body:body, tag:taskId, icon:'icon.svg', badge:'icon.svg'});
+      });
+    } else {
+      new Notification(title, {body:body, tag:taskId, icon:'icon.svg'});
+    }
+  }
+  renderToday(); // refresh badges
+}
+
+function scheduleAllForToday(tasks){
+  scheduledTimers.forEach(clearTimeout);
+  scheduledTimers = [];
+  var now = new Date();
+  var nowMs = now.getHours()*3600000 + now.getMinutes()*60000 + now.getSeconds()*1000;
+  var notified = getNotifiedSet();
+
+  tasks.forEach(function(task, idx){
+    var taskId = task.time + '_' + task.title;
+    if (notified.indexOf(taskId) !== -1) return;
+    var startMs = toMinutes(task.time) * 60000;
+    var delay = startMs - nowMs;
+    if (delay < 0) return; // already past — shown as "missed" in feed, not fired late
+    var timer = setTimeout(function(){ fireNotification(task, taskId); }, delay);
+    scheduledTimers.push(timer);
+  });
+}
+
+/* ============================================================
+   RENDER: TODAY VIEW
+   ============================================================ */
+function renderToday(){
+  var dk = todayKey();
+  var tasks = buildTodayTasks(dk);
+  var now = new Date();
+  var cur = now.getHours()*60 + now.getMinutes();
+  var notified = getNotifiedSet();
+
+  document.getElementById('todayDateLine').textContent =
+    now.toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+
+  var timeline = document.getElementById('timeline');
+  var html = '';
+  var activeTask = null;
+
+  tasks.forEach(function(t){
+    var start = toMinutes(t.time), end = toMinutes(t.end);
+    if (end <= start) end = start + 1;
+    var isNow = cur >= start && cur < end;
+    var isPast = cur >= end;
+    var taskId = t.time + '_' + t.title;
+    var wasNotified = notified.indexOf(taskId) !== -1;
+    if (isNow) activeTask = t;
+
+    var badge = '';
+    if (isNow) badge = '<span class="t-badge now">NOW</span>';
+    else if (wasNotified) badge = '<span class="t-badge notif">✓ notified</span>';
+    else if (isPast) badge = '<span class="t-badge done">passed</span>';
+
+    html += '<div class="t-item' + (isPast && !isNow ? ' done' : '') + '" data-cat="' + t.cat + '">' +
+      '<div class="t-time">' + to12FromStr(t.time) + '</div>' +
+      '<div class="t-line"><span class="t-node"></span></div>' +
+      '<div class="t-content"><h3>' + t.title + badge + '</h3>' +
+      (t.body ? '<p>' + t.body + '</p>' : '') + '</div></div>';
+  });
+  timeline.innerHTML = html;
+
+  var banner = document.getElementById('nowText');
+  var timeLabel = to12(now.getHours(), now.getMinutes());
+  if (activeTask){
+    banner.textContent = "It's " + timeLabel + " — you should be on: " + activeTask.title;
+  } else {
+    banner.textContent = "It's " + timeLabel + " — outside the tracked window, or between tasks.";
+  }
+
+  scheduleAllForToday(tasks);
+}
+
+/* ============================================================
+   RENDER: ROUTINE VIEW (static reference timeline)
+   ============================================================ */
+function renderRoutine(){
+  var dk = todayKey();
+  var tasks = buildTodayTasks(dk);
+  var html = '';
+  tasks.forEach(function(t){
+    html += '<div class="t-item" data-cat="' + t.cat + '">' +
+      '<div class="t-time">' + to12FromStr(t.time) + '</div>' +
+      '<div class="t-line"><span class="t-node"></span></div>' +
+      '<div class="t-content"><h3>' + t.title + '</h3>' +
+      (t.body ? '<p>' + t.body + '</p>' : '') + '</div></div>';
+  });
+  document.getElementById('routineTimeline').innerHTML = html;
+}
+
+/* ============================================================
+   RENDER: GYM VIEW
+   ============================================================ */
+function renderGym(day){
+  var d = gymData[day];
+  var banner = document.getElementById('gymFocusBanner');
+  banner.style.setProperty('--cat', d.cat);
+  document.getElementById('gymFocusTitle').textContent = d.focus;
+  var warmup = document.getElementById('gymFocusWarmup');
+  var planArea = document.getElementById('gymPlanArea');
+
+  if (d.rest){
+    warmup.textContent = 'Light stretching or a walk if you feel like moving. No lifting today.';
+    planArea.innerHTML = '<div class="rest-card"><b>Rest Day</b>Recovery is where the muscle actually grows. Sleep well, hydrate, keep protein steady.</div>';
+  } else {
+    warmup.textContent = '5 min light cardio + dynamic stretches, then 1–2 warm-up sets before your first heavy lift.';
+    var rows = d.exercises.map(function(e){
+      return '<tr><td class="ex">'+e[0]+'</td><td class="num">'+e[1]+'</td><td class="num">'+e[2]+'</td></tr>';
+    }).join('');
+    planArea.innerHTML = '<table class="plan"><thead><tr><th>Exercise</th><th>Sets × Reps</th><th>Rest</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  document.querySelectorAll('#gymDayTabs .day-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.day===day); });
+}
+
+/* ============================================================
+   RENDER: MEALS VIEW
+   ============================================================ */
+function renderMeals(day){
+  var d = mealData[day];
+  document.getElementById('mealStatKcal').textContent = d.kcal;
+  document.getElementById('mealStatProtein').textContent = d.protein;
+  document.getElementById('mealStatCost').textContent = d.cost;
+  document.getElementById('mealsArea').innerHTML =
+    '<div class="meal-card breakfast"><span class="meal-label">Breakfast</span><p>'+d.b+'</p></div>' +
+    '<div class="meal-card lunch"><span class="meal-label">Lunch</span><p>'+d.l+'</p></div>' +
+    '<div class="meal-card dinner'+(d.chicken?' chicken-day':'')+'"><span class="meal-label">Dinner</span><p>'+d.d+'</p>' +
+    (d.chicken ? '<span class="flag">Chicken day</span>' : '') + '</div>';
+  document.querySelectorAll('#mealDayTabs .day-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.day===day); });
+}
+
+/* ============================================================
+   RENDER + WIRING: EDIT VIEW
+   ============================================================ */
+function escapeHTML(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escapeAttr(s){ return escapeHTML(s).replace(/"/g,'&quot;'); }
+
+var editGymCurrentDay = todayKey();
+var editMealCurrentDay = todayKey();
+
+function renderEditRoutine(){
+  var list = document.getElementById('editRoutineList');
+  var html = '';
+  routineTasks.forEach(function(t, idx){
+    var isDynamic = !!t.dynamic;
+    html += '<div class="edit-row">' +
+        '<div class="row-top">' +
+          '<input type="time" value="'+t.time+'" data-idx="'+idx+'" data-field="time" class="rt-field">' +
+          '<input type="time" value="'+t.end+'" data-idx="'+idx+'" data-field="end" class="rt-field">' +
+          '<select data-idx="'+idx+'" data-field="cat" class="rt-field">' +
+            CAT_OPTIONS.map(function(c){ return '<option value="'+c+'"'+(c===t.cat?' selected':'')+'>'+c+'</option>'; }).join('') +
+          '</select>' +
+          '<input type="text" value="'+escapeAttr(t.title)+'" data-idx="'+idx+'" data-field="title" class="rt-field" placeholder="Title">' +
+        '</div>' +
+        '<textarea data-idx="'+idx+'" data-field="body" class="rt-field" placeholder="Note (optional)">'+escapeHTML(t.body||'')+'</textarea>' +
+        '<div class="row-meta">' +
+          (isDynamic ? '<span class="auto-tag">auto-fills from '+(t.dynamic==='gym'?'Gym':'Meals')+'</span>' : '<span></span>') +
+          '<button class="row-delete" data-idx="'+idx+'">Delete</button>' +
+        '</div>' +
+      '</div>';
+  });
+  list.innerHTML = html;
+
+  list.querySelectorAll('.rt-field').forEach(function(el){
+    el.addEventListener('input', function(){
+      routineTasks[+el.dataset.idx][el.dataset.field] = el.value;
+    });
+  });
+  list.querySelectorAll('.row-delete').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      routineTasks.splice(+btn.dataset.idx, 1);
+      renderEditRoutine();
+    });
+  });
+}
+
+function renderEditGym(day){
+  editGymCurrentDay = day;
+  document.querySelectorAll('#editGymDayTabs .day-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.day===day); });
+  var d = gymData[day];
+  var form = document.getElementById('editGymForm');
+  var html = '<div class="field-grid">' +
+      '<div><label>Focus name</label><input type="text" id="editGymFocus" value="'+escapeAttr(d.focus)+'"></div>' +
+      '<div><label>Rest day?</label><div class="checkbox-row" style="margin-top:6px;"><input type="checkbox" id="editGymRest" '+(d.rest?'checked':'')+'> <span>No lifting today</span></div></div>' +
+    '</div>' +
+    '<div id="editGymExercises">';
+  d.exercises.forEach(function(ex, idx){
+    html += '<div class="edit-row">' +
+        '<div class="row-top">' +
+          '<input type="text" value="'+escapeAttr(ex[0])+'" data-idx="'+idx+'" data-field="0" class="ge-field" placeholder="Exercise name" style="flex:2;">' +
+          '<input type="text" value="'+escapeAttr(ex[1])+'" data-idx="'+idx+'" data-field="1" class="ge-field" placeholder="Sets × reps" style="width:110px;">' +
+          '<input type="text" value="'+escapeAttr(ex[2])+'" data-idx="'+idx+'" data-field="2" class="ge-field" placeholder="Rest" style="width:80px;">' +
+        '</div>' +
+        '<div class="row-meta"><span></span><button class="row-delete" data-idx="'+idx+'">Delete</button></div>' +
+      '</div>';
+  });
+  html += '</div>';
+  form.innerHTML = html;
+
+  form.querySelectorAll('.ge-field').forEach(function(el){
+    el.addEventListener('input', function(){
+      gymData[editGymCurrentDay].exercises[+el.dataset.idx][+el.dataset.field] = el.value;
+    });
+  });
+  form.querySelectorAll('#editGymExercises .row-delete').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      gymData[editGymCurrentDay].exercises.splice(+btn.dataset.idx, 1);
+      renderEditGym(editGymCurrentDay);
+    });
+  });
+  document.getElementById('editGymFocus').addEventListener('input', function(e){ gymData[editGymCurrentDay].focus = e.target.value; });
+  document.getElementById('editGymRest').addEventListener('change', function(e){ gymData[editGymCurrentDay].rest = e.target.checked; });
+}
+
+function renderEditMeal(day){
+  editMealCurrentDay = day;
+  document.querySelectorAll('#editMealDayTabs .day-tab').forEach(function(t){ t.classList.toggle('active', t.dataset.day===day); });
+  var d = mealData[day];
+  var form = document.getElementById('editMealForm');
+  form.innerHTML =
+    '<div class="field-grid">' +
+      '<div><label>Calories (kcal)</label><input type="text" id="editMealKcal" value="'+escapeAttr(d.kcal)+'"></div>' +
+      '<div><label>Protein</label><input type="text" id="editMealProtein" value="'+escapeAttr(d.protein)+'"></div>' +
+      '<div><label>Cost</label><input type="text" id="editMealCost" value="'+escapeAttr(d.cost)+'"></div>' +
+      '<div><label>Chicken day?</label><div class="checkbox-row" style="margin-top:6px;"><input type="checkbox" id="editMealChicken" '+(d.chicken?'checked':'')+'> <span>Yes</span></div></div>' +
+    '</div>' +
+    '<div class="meal-field"><label>Breakfast</label><textarea id="editMealB">'+escapeHTML(d.b)+'</textarea></div>' +
+    '<div class="meal-field"><label>Lunch</label><textarea id="editMealL">'+escapeHTML(d.l)+'</textarea></div>' +
+    '<div class="meal-field"><label>Dinner</label><textarea id="editMealD">'+escapeHTML(d.d)+'</textarea></div>';
+
+  document.getElementById('editMealKcal').addEventListener('input', function(e){ mealData[editMealCurrentDay].kcal = e.target.value; });
+  document.getElementById('editMealProtein').addEventListener('input', function(e){ mealData[editMealCurrentDay].protein = e.target.value; });
+  document.getElementById('editMealCost').addEventListener('input', function(e){ mealData[editMealCurrentDay].cost = e.target.value; });
+  document.getElementById('editMealChicken').addEventListener('change', function(e){ mealData[editMealCurrentDay].chicken = e.target.checked; });
+  document.getElementById('editMealB').addEventListener('input', function(e){ mealData[editMealCurrentDay].b = e.target.value; });
+  document.getElementById('editMealL').addEventListener('input', function(e){ mealData[editMealCurrentDay].l = e.target.value; });
+  document.getElementById('editMealD').addEventListener('input', function(e){ mealData[editMealCurrentDay].d = e.target.value; });
+}
+
+document.querySelectorAll('#editGymDayTabs .day-tab').forEach(function(t){
+  t.addEventListener('click', function(){ renderEditGym(t.dataset.day); });
+});
+document.querySelectorAll('#editMealDayTabs .day-tab').forEach(function(t){
+  t.addEventListener('click', function(){ renderEditMeal(t.dataset.day); });
+});
+
+document.getElementById('addRoutineTaskBtn').addEventListener('click', function(){
+  routineTasks.push({id:'custom_'+Date.now(), time:'12:00', end:'12:15', cat:'personal', title:'New task', body:'', dynamic:null});
+  renderEditRoutine();
+});
+document.getElementById('saveRoutineBtn').addEventListener('click', function(){
+  saveJSON('po_routineTasks', routineTasks);
+  renderToday(); renderRoutine();
+  showToast('Routine saved');
+});
+document.getElementById('resetRoutineBtn').addEventListener('click', function(){
+  routineTasks = deepClone(DEFAULT_ROUTINE_TASKS);
+  saveJSON('po_routineTasks', routineTasks);
+  renderEditRoutine(); renderToday(); renderRoutine();
+  showToast('Routine reset to defaults');
+});
+
+document.getElementById('addExerciseBtn').addEventListener('click', function(){
+  gymData[editGymCurrentDay].exercises.push(['New exercise','3 x 10','60s']);
+  renderEditGym(editGymCurrentDay);
+});
+document.getElementById('saveGymBtn').addEventListener('click', function(){
+  saveJSON('po_gymData', gymData);
+  renderGym(todayKey()); renderToday();
+  showToast('Gym day saved');
+});
+document.getElementById('resetGymBtn').addEventListener('click', function(){
+  gymData = deepClone(DEFAULT_GYM_DATA);
+  saveJSON('po_gymData', gymData);
+  renderEditGym(editGymCurrentDay); renderGym(todayKey()); renderToday();
+  showToast('Gym plan reset to defaults');
+});
+
+document.getElementById('saveMealBtn').addEventListener('click', function(){
+  saveJSON('po_mealData', mealData);
+  renderMeals(todayKey()); renderToday();
+  showToast('Meal day saved');
+});
+document.getElementById('resetMealBtn').addEventListener('click', function(){
+  mealData = deepClone(DEFAULT_MEAL_DATA);
+  saveJSON('po_mealData', mealData);
+  renderEditMeal(editMealCurrentDay); renderMeals(todayKey()); renderToday();
+  showToast('Meal plan reset to defaults');
+});
+
+/* ============================================================
+   NAV + WIRING
+   ============================================================ */
+document.querySelectorAll('.nav-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  });
+});
+
+document.querySelectorAll('#gymDayTabs .day-tab').forEach(function(t){
+  t.addEventListener('click', function(){ renderGym(t.dataset.day); });
+});
+document.querySelectorAll('#mealDayTabs .day-tab').forEach(function(t){
+  t.addEventListener('click', function(){ renderMeals(t.dataset.day); });
+});
+
+document.querySelectorAll('.toggle-btn[data-cat]').forEach(function(btn){
+  var cat = btn.dataset.cat;
+  btn.classList.toggle('on', !!catEnabled[cat]);
+  btn.textContent = catEnabled[cat] ? 'On' : 'Off';
+  btn.addEventListener('click', function(){
+    catEnabled[cat] = !catEnabled[cat];
+    localStorage.setItem('po_catEnabled', JSON.stringify(catEnabled));
+    btn.classList.toggle('on', catEnabled[cat]);
+    btn.textContent = catEnabled[cat] ? 'On' : 'Off';
+  });
+});
+
+document.getElementById('resetTodayBtn').addEventListener('click', function(){
+  localStorage.removeItem(notifiedTodayKey);
+  renderToday();
+});
+
+/* ============================================================
+   NOTIFICATION PERMISSION
+   ============================================================ */
+function updatePermUI(){
+  var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  var pill = document.getElementById('notifStatusPill');
+  var setupCard = document.getElementById('setupCard');
+  var settingsText = document.getElementById('settingsPermText');
+
+  if (perm === 'granted'){
+    pill.textContent = 'Notifications on'; pill.className = 'status-pill on';
+    setupCard.style.display = 'none';
+    settingsText.textContent = 'Notifications are enabled on this device.';
+  } else if (perm === 'denied'){
+    pill.textContent = 'Notifications blocked'; pill.className = 'status-pill off';
+    setupCard.className = 'setup-card';
+    setupCard.querySelector('h3').textContent = 'Notifications are blocked';
+    setupCard.querySelector('p').textContent = 'You (or your browser) blocked notifications. Re-enable them in your browser/site settings for this page, then reload.';
+    setupCard.querySelector('button').style.display = 'none';
+    settingsText.textContent = 'Blocked — enable manually in your browser/site settings, then reload this page.';
+  } else if (perm === 'unsupported'){
+    pill.textContent = 'Unsupported browser'; pill.className = 'status-pill off';
+    settingsText.textContent = 'This browser does not support notifications.';
+  } else {
+    pill.textContent = 'Notifications off'; pill.className = 'status-pill off';
+    setupCard.style.display = 'block';
+    settingsText.textContent = 'Not enabled yet — tap below to allow notifications.';
+  }
+}
+
+function requestNotifPermission(){
+  if (!('Notification' in window)) { updatePermUI(); return; }
+  Notification.requestPermission().then(function(){
+    updatePermUI();
+    renderToday();
+  });
+}
+document.getElementById('enableNotifBtn').addEventListener('click', requestNotifPermission);
+document.getElementById('settingsEnableBtn').addEventListener('click', requestNotifPermission);
+document.getElementById('testNotifBtn').addEventListener('click', function(){
+  if (Notification.permission === 'granted'){
+    new Notification('⏰ Test notification', {body:'If you can see this, Personal Ops can reach you.', icon:'icon.svg'});
+  } else {
+    requestNotifPermission();
+  }
+});
+
+/* ============================================================
+   SERVICE WORKER (installability + background-tab reliability)
+   ============================================================ */
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){ /* ignore in non-https/local preview */ });
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+updatePermUI();
+renderToday();
+renderRoutine();
+renderGym(todayKey());
+renderMeals(todayKey());
+renderEditRoutine();
+renderEditGym(todayKey());
+renderEditMeal(todayKey());
+
+/* Re-render every 30s to keep NOW/passed states + reschedule fresh */
+setInterval(function(){
+  updatePermUI();
+  renderToday();
+}, 30000);
+
+/* Re-check when the tab regains focus/visibility (catches up after phone was locked) */
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden){ renderToday(); }
+});
+</script>
+</body>
+</html>
